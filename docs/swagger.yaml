@@ -1,0 +1,524 @@
+basePath: /api/v1
+definitions:
+  handler.AssignCatRequest:
+    properties:
+      catId:
+        type: string
+    required:
+    - catId
+    type: object
+  handler.CreateCatRequest:
+    properties:
+      breed:
+        type: string
+      experienceYears:
+        minimum: 0
+        type: integer
+      name:
+        type: string
+      salary:
+        type: number
+    required:
+    - breed
+    - experienceYears
+    - name
+    - salary
+    type: object
+  handler.CreateMissionRequest:
+    properties:
+      targets:
+        items:
+          $ref: '#/definitions/handler.CreateTargetRequest'
+        maxItems: 3
+        minItems: 1
+        type: array
+    required:
+    - targets
+    type: object
+  handler.CreateTargetRequest:
+    properties:
+      country:
+        type: string
+      name:
+        type: string
+      notes:
+        type: string
+    required:
+    - country
+    - name
+    type: object
+  handler.HTTPError:
+    properties:
+      error:
+        example: An error message
+        type: string
+    type: object
+  handler.UpdateCatSalaryRequest:
+    properties:
+      salary:
+        type: number
+    required:
+    - salary
+    type: object
+  handler.UpdateNotesRequest:
+    properties:
+      notes:
+        type: string
+    type: object
+  models.Cat:
+    properties:
+      breed:
+        type: string
+      created_at:
+        type: string
+      experienceYears:
+        type: integer
+      id:
+        type: string
+      name:
+        type: string
+      salary:
+        type: number
+      updated_at:
+        type: string
+    type: object
+  models.Mission:
+    properties:
+      cat:
+        $ref: '#/definitions/models.Cat'
+      catId:
+        type: string
+      completed:
+        type: boolean
+      createdAt:
+        type: string
+      id:
+        type: string
+      targets:
+        items:
+          $ref: '#/definitions/models.Target'
+        type: array
+      updatedAt:
+        type: string
+    type: object
+  models.Target:
+    properties:
+      completed:
+        type: boolean
+      country:
+        type: string
+      createdAt:
+        type: string
+      id:
+        type: string
+      missionId:
+        type: string
+      name:
+        type: string
+      notes:
+        type: string
+      updatedAt:
+        type: string
+    type: object
+host: localhost:8080
+info:
+  contact:
+    email: support@swagger.io
+    name: API Support
+    url: http://www.swagger.io/support
+  description: This is the API for managing the Spy Cat Agency.
+  license:
+    name: Apache 2.0
+    url: http://www.apache.org/licenses/LICENSE-2.0.html
+  termsOfService: http://swagger.io/terms/
+  title: Spy Cat Agency API
+  version: "1.0"
+paths:
+  /cats:
+    get:
+      description: Retrieves a list of all spy cats in the system.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/models.Cat'
+            type: array
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/handler.HTTPError'
+      summary: List all Spy Cats
+      tags:
+      - Cats
+    post:
+      consumes:
+      - application/json
+      description: Adds a new spy cat to the agency roster. Breed is validated against
+        TheCatAPI.
+      parameters:
+      - description: Cat to create
+        in: body
+        name: cat
+        required: true
+        schema:
+          $ref: '#/definitions/handler.CreateCatRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/models.Cat'
+        "400":
+          description: Invalid request body or invalid cat breed
+          schema:
+            $ref: '#/definitions/handler.HTTPError'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/handler.HTTPError'
+      summary: Create a new Spy Cat
+      tags:
+      - Cats
+  /cats/{id}:
+    delete:
+      description: Removes a spy cat from the system.
+      parameters:
+      - description: Cat ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/handler.HTTPError'
+      summary: Delete a Spy Cat
+      tags:
+      - Cats
+    get:
+      description: Retrieves a single spy cat by its UUID.
+      parameters:
+      - description: Cat ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.Cat'
+        "404":
+          description: Cat not found
+          schema:
+            $ref: '#/definitions/handler.HTTPError'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/handler.HTTPError'
+      summary: Get a single Spy Cat
+      tags:
+      - Cats
+    patch:
+      consumes:
+      - application/json
+      description: Updates the salary for a specific spy cat.
+      parameters:
+      - description: Cat ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: New salary
+        in: body
+        name: salary
+        required: true
+        schema:
+          $ref: '#/definitions/handler.UpdateCatSalaryRequest'
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Invalid request body
+          schema:
+            $ref: '#/definitions/handler.HTTPError'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/handler.HTTPError'
+      summary: Update a Spy Cat's salary
+      tags:
+      - Cats
+  /missions:
+    get:
+      description: Retrieves a list of all missions, including their assigned cat
+        (if any) and all associated targets.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/models.Mission'
+            type: array
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/handler.HTTPError'
+      summary: List all Missions
+      tags:
+      - Missions
+    post:
+      consumes:
+      - application/json
+      description: Creates a mission with 1 to 3 initial targets.
+      parameters:
+      - description: Mission and Targets to create
+        in: body
+        name: mission
+        required: true
+        schema:
+          $ref: '#/definitions/handler.CreateMissionRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/models.Mission'
+        "400":
+          description: Invalid request body
+          schema:
+            $ref: '#/definitions/handler.HTTPError'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/handler.HTTPError'
+      summary: Create a new Mission
+      tags:
+      - Missions
+  /missions/{id}:
+    delete:
+      description: Deletes a mission. Fails if a cat is currently assigned.
+      parameters:
+      - description: Mission ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "404":
+          description: Mission not found
+          schema:
+            $ref: '#/definitions/handler.HTTPError'
+        "409":
+          description: Mission is assigned to a cat
+          schema:
+            $ref: '#/definitions/handler.HTTPError'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/handler.HTTPError'
+      summary: Delete a Mission
+      tags:
+      - Missions
+    get:
+      description: Retrieves a mission, its assigned cat (if any), and all its targets.
+      parameters:
+      - description: Mission ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.Mission'
+        "404":
+          description: Mission not found
+          schema:
+            $ref: '#/definitions/handler.HTTPError'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/handler.HTTPError'
+      summary: Get a single Mission
+      tags:
+      - Missions
+  /missions/{id}/assign-cat:
+    post:
+      consumes:
+      - application/json
+      description: Assigns an available cat to an uncompleted mission.
+      parameters:
+      - description: Mission ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Cat ID to assign
+        in: body
+        name: cat
+        required: true
+        schema:
+          $ref: '#/definitions/handler.AssignCatRequest'
+      responses:
+        "200":
+          description: OK
+        "400":
+          description: Invalid request body
+          schema:
+            $ref: '#/definitions/handler.HTTPError'
+        "403":
+          description: Mission is already completed
+          schema:
+            $ref: '#/definitions/handler.HTTPError'
+        "404":
+          description: Mission not found
+          schema:
+            $ref: '#/definitions/handler.HTTPError'
+        "409":
+          description: Cat is not available
+          schema:
+            $ref: '#/definitions/handler.HTTPError'
+      summary: Assign a Cat to a Mission
+      tags:
+      - Missions
+  /missions/{id}/targets:
+    post:
+      consumes:
+      - application/json
+      description: Adds a new target to an existing, uncompleted mission. Fails if
+        the mission already has 3 targets.
+      parameters:
+      - description: Mission ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Target to add
+        in: body
+        name: target
+        required: true
+        schema:
+          $ref: '#/definitions/handler.CreateTargetRequest'
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/models.Target'
+        "400":
+          description: Invalid request body
+          schema:
+            $ref: '#/definitions/handler.HTTPError'
+        "403":
+          description: Mission is already completed
+          schema:
+            $ref: '#/definitions/handler.HTTPError'
+        "404":
+          description: Mission not found
+          schema:
+            $ref: '#/definitions/handler.HTTPError'
+        "409":
+          description: Mission already has 3 targets
+          schema:
+            $ref: '#/definitions/handler.HTTPError'
+      summary: Add a Target to a Mission
+      tags:
+      - Missions
+  /targets/{id}:
+    delete:
+      description: Deletes an uncompleted target from a mission.
+      parameters:
+      - description: Target ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "403":
+          description: Target is already completed
+          schema:
+            $ref: '#/definitions/handler.HTTPError'
+        "404":
+          description: Target not found
+          schema:
+            $ref: '#/definitions/handler.HTTPError'
+      summary: Delete a Target
+      tags:
+      - Targets
+  /targets/{id}/complete:
+    post:
+      description: Marks a target as complete. If all targets on a mission are complete,
+        the mission is also marked complete.
+      parameters:
+      - description: Target ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+        "404":
+          description: Target not found
+          schema:
+            $ref: '#/definitions/handler.HTTPError'
+      summary: Mark a Target as complete
+      tags:
+      - Targets
+  /targets/{id}/notes:
+    patch:
+      consumes:
+      - application/json
+      description: Updates the notes for an uncompleted target on an uncompleted mission.
+      parameters:
+      - description: Target ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: New notes
+        in: body
+        name: notes
+        required: true
+        schema:
+          $ref: '#/definitions/handler.UpdateNotesRequest'
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Invalid request body
+          schema:
+            $ref: '#/definitions/handler.HTTPError'
+        "403":
+          description: Target or Mission is already completed
+          schema:
+            $ref: '#/definitions/handler.HTTPError'
+        "404":
+          description: Target not found
+          schema:
+            $ref: '#/definitions/handler.HTTPError'
+      summary: Update Target Notes
+      tags:
+      - Targets
+schemes:
+- http
+swagger: "2.0"
